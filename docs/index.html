@@ -77,8 +77,9 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
     <select id="parution" aria-label="Parution"><option value="">Parus et à paraître</option><option value="paru">Déjà parus</option><option value="futur">À paraître</option></select>
     <select id="tri" aria-label="Tri"><option value="serie">Par série</option><option value="recent">Plus récents</option><option value="prix">Prix croissant</option></select>
     <label class="chk" id="lspec"><input type="checkbox" id="spec"> Tirages spéciaux et coffrets</label>
-    <label class="chk" id="lint"><input type="checkbox" id="integ" checked> Intégrales</label>
+    <label class="chk" id="lint"><input type="checkbox" id="integ"> Intégrales</label>
     <button class="btn" id="copy">Copier la liste</button>
+    <button class="btn" id="xlsx">Télécharger en Excel</button>
     <button class="btn" id="print">Imprimer</button>
   </div>
   <div id="head"></div>
@@ -104,6 +105,45 @@ const img = (c, cls = 'cv') => c ? `<img class="${cls}" loading="lazy" alt="" sr
 const name = a => (a.num ? `T${a.num} - ` : '') + a.titre;
 const TABS = { 'a-completer': ['À compléter', 'manquants'], wishlist: ['Wishlist', 'wishlist'], series: ['Séries', 'series'], albums: ['Albums', 'albums'] };
 const STEP = 120;
+
+// Classeur .xlsx minimal (zip non compressé), sans bibliothèque externe.
+// cols : [titre, largeur, type] avec type 'texte', 'nombre', 'prix' ou 'date'.
+const makeXlsx = (sheet, cols, lines) => {
+  const xml = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const col = i => String.fromCharCode(65 + i), style = { texte: 0, nombre: 0, prix: 2, date: 3 };
+  const str = (ref, v, s) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+  const cell = (v, i, n) => {
+    const ref = col(i) + n, type = cols[i][2];
+    if (v == null || v === '') return '';
+    if (type === 'texte') return str(ref, v, 0);
+    return `<c r="${ref}" s="${style[type]}"><v>${type === 'date' ? Date.parse(v + 'T00:00Z') / 864e5 + 25569 : v}</v></c>`;
+  };
+  const range = `A1:${col(cols.length - 1)}${lines.length + 1}`, X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', pkg = 'http://schemas.openxmlformats.org/package/2006', ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const files = {
+    '[Content_Types].xml': `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`,
+    '_rels/.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${xml(sheet)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xml(sheet)}'!${range.replace(/([A-Z])(\d+)/g, '$$$1$$$2')}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xml(sheet)}'!$1:$1</definedName></definedNames></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': `<styleSheet xmlns="${ns}"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD21F"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${ns}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${cols.map((c, i) => str(col(i) + 1, c[0], 1)).join('')}</row>${lines.map((l, n) => `<row r="${n + 2}">${l.map((v, i) => cell(v, i, n + 2)).join('')}</row>`).join('')}</sheetData><autoFilter ref="${range}"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`,
+  };
+  const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+  const crc = b => { let c = -1; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const enc = new TextEncoder(), body = [], dir = [];
+  const head = l => { const v = new DataView(new ArrayBuffer(l.reduce((s, [n]) => s + n, 0))); let o = 0; for (const [n, x] of l) { n === 2 ? v.setUint16(o, x, true) : v.setUint32(o, x, true); o += n; } return new Uint8Array(v.buffer); };
+  let at = 0, dirSize = 0;
+  for (const [path, content] of Object.entries(files)) {
+    const name = enc.encode(path), data = enc.encode(X + content);
+    // version, options, méthode, heure, date (01/01/1980), crc, tailles, longueur du nom, extra
+    const meta = [[2, 20], [2, 0], [2, 0], [2, 0], [2, 33], [4, crc(data)], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+    const local = head([[4, 0x04034b50], ...meta]), entry = head([[4, 0x02014b50], [2, 20], ...meta, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]);
+    body.push(local, name, data); dir.push(entry, name);
+    at += local.length + name.length + data.length; dirSize += entry.length + name.length;
+  }
+  const n = Object.keys(files).length;
+  return new Blob([...body, ...dir, head([[4, 0x06054b50], [2, 0], [2, 0], [2, n], [2, n], [4, dirSize], [4, at], [2, 0]])], { type: `${ct}.sheet` });
+};
 // bdovore signale tirages de tête (TT), tirages limités (TL) et coffrets uniquement dans le titre.
 const isSpecial = a => /\bT[TL]\b/.test(a.titre) || /coffret|pack cadeau|n&b/i.test(a.titre);
 const isInteg = a => /int[ée]grale/i.test(a.titre);
@@ -115,7 +155,10 @@ if (!D) {
   document.querySelector('main').hidden = true;
 } else {
   const count = (list, k) => list.reduce((m, a) => m.set(a[k], (m.get(a[k]) ?? 0) + 1), new Map());
-  const owned = count(D.albums, 'serieId'), wanted = () => D.manquants.filter(a => ($('spec').checked || !isSpecial(a)) && ($('integ').checked || !isInteg(a)));
+  const owned = count(D.albums, 'serieId'), ownedInteg = count(D.albums.filter(isInteg), 'serieId');
+  // Séries collectionnées en intégrales : leurs intégrales manquantes restent toujours affichées.
+  const inInteg = new Set([...owned.keys()].filter(id => (ownedInteg.get(id) ?? 0) * 2 > owned.get(id)));
+  const wanted = () => D.manquants.filter(a => ($('spec').checked || !isSpecial(a)) && ($('integ').checked || !isInteg(a) || inInteg.has(a.serieId)));
   let lacking = [], miss = new Map();
   const wished = new Set(D.wishlist.map(a => a.tome));
   $('intro').textContent = `${pl(D.albums.length, 'album')} dans ${pl(D.series.length, 'série')}`;
@@ -210,6 +253,28 @@ if (!D) {
   }
   $('more').onclick = () => { shown += STEP; draw(); };
   $('print').onclick = () => { if (!serie) { shown = Infinity; draw(); } document.querySelectorAll('#list img').forEach(i => i.loading = 'eager'); print(); };
+  // Exporte ce qui est affiché (recherche, filtres et tri compris), y compris les pages non déroulées.
+  $('xlsx').onclick = () => {
+    let title = serie ? serie.nom : TABS[tab][0], cols, lines;
+    if (tab === 'series' && !serie) {
+      cols = [['Série', 45, 'texte'], ['Genre', 22, 'texte'], ['Statut', 14, 'texte'], ['Albums possédés', 18, 'nombre'], ['À compléter', 14, 'nombre']];
+      lines = rows.map(s => [s.nom, s.genre, s.statut, owned.get(s.id) ?? 0, miss.get(s.id) ?? 0]);
+    } else {
+      cols = [['Série', 35, 'texte'], ['Tome', 8, 'nombre'], ['Titre', 45, 'texte'], ['Auteurs', 35, 'texte'], ['Éditeur', 20, 'texte'], ['Parution', 13, 'date'], ['Prix indicatif', 15, 'prix'], ['EAN', 16, 'texte']];
+      const line = a => [a.serie, a.num, a.titre, a.auteurs.join(', '), a.editeur, a.date, a.prix, a.ean];
+      if (serie) {
+        cols.push(['État', 14, 'texte']);
+        lines = [...rows.map(a => [...line(a), 'Manquant']), ...D.albums.filter(a => a.serieId === serie.id).sort(byNum).map(a => [...line(a), 'Possédé'])];
+      } else {
+        if (tab === 'a-completer') cols.push(['Wishlist', 12, 'texte']);
+        lines = rows.map(a => tab === 'a-completer' ? [...line(a), wished.has(a.tome) ? 'Oui' : ''] : line(a));
+      }
+    }
+    const url = URL.createObjectURL(makeXlsx(title.replace(/[\\/?*:[\]']/g, ' ').trim().slice(0, 31), cols, lines));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `BD - ${title.replace(/[\\/?*:"<>|]/g, ' ').trim()} - ${today}.xlsx` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
   $('copy').onclick = async () => {
     const txt = rows.map(a => [a.serie, name(a), a.editeur, day(a.date), a.prix ? euro(a.prix) : null, a.ean && `EAN ${a.ean}`].filter(Boolean).join(' | ')).join('\n');
     try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Liste copiée'; } catch { $('copy').textContent = 'Copie impossible'; }
