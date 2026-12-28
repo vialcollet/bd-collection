@@ -127,15 +127,15 @@ async function main() {
   const all = await getAll('Useralbum', { mode: 2 }, 'nbTotal', albumKey);
   const wish = await getAll('Useralbum', { mode: 2, flg_achat: 'O' }, 'nbTotal', albumKey);
   const missing = await getAll('Albummanquant', { mode: 'all' }, 'nbmanquant', albumKey);
-  const missingSeries = await get('Albummanquant', { mode: 1 });
 
-  const excluded = new Set((missingSeries?.data ?? []).filter(s => s.IS_EXCLU == 1).map(s => String(s.ID_SERIE)));
+  // bdovore retire déjà les albums ignorés des manquants ; le marqueur des séries ignorées est dans Userserie.
+  const excluded = new Set(series.filter(s => s.IS_EXCLU == 1).map(s => String(s.ID_SERIE)));
   const data = {
     maj: new Date().toISOString(),
     series: series.map(toSerie),
     albums: all.filter(a => a.FLG_ACHAT !== 'O').map(toAlbum),
     wishlist: wish.map(toAlbum),
-    manquants: missing.filter(a => a.IS_EXCLU != 1 && !excluded.has(String(a.ID_SERIE))).map(toAlbum),
+    manquants: missing.filter(a => !excluded.has(String(a.ID_SERIE))).map(toAlbum),
   };
   if (!data.series.length && !data.albums.length && !data.wishlist.length)
     throw new Error('bdovore a renvoyé une collection vide : le site existant est conservé.');
