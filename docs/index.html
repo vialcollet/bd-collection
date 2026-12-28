@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ma collection BD</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#17181c,#f3f1ea);--soft:light-dark(#5a5d66,#b2b4bc);--line:light-dark(#d9dade,#363a44);--field:light-dark(#f1f1f3,#22252d);--red:light-dark(#c8102e,#ff6b78);--yellow:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+header{background:var(--yellow);color:#17181c}
+header .w{display:flex;justify-content:space-between;gap:24px;align-items:end;overflow:hidden}
+header .txt{padding-block:28px 24px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:900;margin:0 0 8px}
+header p{margin:0}
+#fan{display:flex;height:150px;align-self:end;flex:none}
+#fan img{height:190px;width:130px;object-fit:cover;border:3px solid #17181c;margin-left:-34px;background:#fff}
+nav{background:#17181c;position:sticky;top:0;z-index:2}
+nav .w{display:flex;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:14px 16px;white-space:nowrap;font-weight:600;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:var(--yellow);color:var(--yellow)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding-block:18px}
+.tools input,.tools select,.btn{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.tools input{flex:1 1 240px}
+.btn{cursor:pointer;font-weight:600}
+#sum{margin:0 0 20px}
+h2{font-size:23px;line-height:1.2;margin:30px 0 12px;padding-top:16px;border-top:2px solid var(--ink)}
+h2 small{font-size:16px;font-weight:400;color:var(--soft);margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:22px}
+.card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;text-align:left;background:none;border:0;padding:0;cursor:pointer;align-items:start;overflow-wrap:anywhere}
+.cv{width:100%;aspect-ratio:3/4;object-fit:contain;object-position:top;background:var(--field)}
+.card b,.card span{display:block}
+.card b{line-height:1.25}
+.card:hover b{text-decoration:underline}
+.s{color:var(--soft);font-size:15px}
+.card .p{font-weight:700;font-size:18px;margin-top:4px}
+.card .p.no{font-weight:400;font-size:15px;color:var(--soft)}
+.card .tag{display:inline-block;background:var(--yellow);color:#17181c;font-size:14px;font-weight:600;padding:1px 8px;margin:6px 6px 0 0}
+h2 a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px}
+a.card{color:inherit;text-decoration:none}
+.chk{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer}
+.chk input{flex:none;width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.back{display:inline-block;padding:18px 0 8px;color:inherit}
+.hero{display:grid;grid-template-columns:200px minmax(0,1fr);gap:26px;align-items:start}
+.hero img{width:100%}
+.hero h2{border:0;margin:0 0 6px;padding:0;font-size:clamp(28px,5vw,42px);overflow-wrap:anywhere}
+.nums{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:16px 0 8px}
+.nums li{min-width:40px;padding:6px;text-align:center;font-weight:700;border:2px solid var(--yellow);background:var(--yellow);color:#17181c;border-radius:4px}
+.nums .no{background:none;color:var(--ink);border:2px dashed var(--red)}
+#more{display:block;margin:30px auto}
+[hidden]{display:none!important}
+footer{color:var(--soft);font-size:15px;padding-block:40px}
+footer a{color:inherit}
+dialog{width:min(760px,calc(100% - 24px));max-height:90vh;border:0;border-radius:8px;padding:22px;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{border:0;margin:0 0 4px;padding:0}
+#d{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:22px;margin-bottom:18px}
+#d img{width:100%}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.res{white-space:pre-line}
+@media(max-width:700px){#fan{display:none}#d{grid-template-columns:minmax(0,1fr)}#d img{max-width:190px}.hero{grid-template-columns:100px minmax(0,1fr);gap:16px}}
+@media print{:root{color-scheme:light}nav,.tools,.back,#more,#fan,footer{display:none!important}.grid{grid-template-columns:1fr 1fr;gap:12px}.card{grid-template-columns:60px 1fr;break-inside:avoid}h2{break-after:avoid}body{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="w"><div class="txt"><h1>Ma collection BD</h1><p id="intro"></p></div><div id="fan" aria-hidden="true"></div></div></header>
+<nav aria-label="Rubriques"><div class="w" id="tabs"></div></nav>
+<main class="w">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Série, titre, auteur…" aria-label="Rechercher">
+    <select id="origine" aria-label="Type"></select>
+    <select id="parution" aria-label="Parution"><option value="">Parus et à paraître</option><option value="paru">Déjà parus</option><option value="futur">À paraître</option></select>
+    <select id="tri" aria-label="Tri"><option value="serie">Par série</option><option value="recent">Plus récents</option><option value="prix">Prix croissant</option></select>
+    <label class="chk" id="lspec"><input type="checkbox" id="spec"> Tirages spéciaux et coffrets</label>
+    <label class="chk" id="lint"><input type="checkbox" id="integ" checked> Intégrales</label>
+    <button class="btn" id="copy">Copier la liste</button>
+    <button class="btn" id="print">Imprimer</button>
+  </div>
+  <div id="head"></div>
+  <p id="sum" role="status"></p>
+  <div id="list"></div>
+  <button class="btn" id="more">Afficher la suite</button>
+</main>
+<footer class="w"><span id="maj"></span> Données et couvertures : <a href="https://www.bdovore.com">bdovore.com</a>. Les prix sont ceux connus de bdovore, à titre indicatif.</footer>
+<dialog id="dlg" aria-labelledby="dt"><div id="d"></div><button class="btn" id="close">Fermer</button></dialog>
+<script src="data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const D = window.BD;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cmp = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }).compare;
+const euro = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const pl = (n, w) => `${n.toLocaleString('fr-FR')} ${w}${n > 1 ? 's' : ''}`;
+const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+const day = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date inconnue';
+const img = (c, cls = 'cv') => c ? `<img class="${cls}" loading="lazy" alt="" src="https://www.bdovore.com/images/couv/${encodeURIComponent(c)}">` : `<span class="${cls}"></span>`;
+const name = a => (a.num ? `T${a.num} - ` : '') + a.titre;
+const TABS = { 'a-completer': ['À compléter', 'manquants'], wishlist: ['Wishlist', 'wishlist'], series: ['Séries', 'series'], albums: ['Albums', 'albums'] };
+const STEP = 120;
+// bdovore signale tirages de tête (TT), tirages limités (TL) et coffrets uniquement dans le titre.
+const isSpecial = a => /\bT[TL]\b/.test(a.titre) || /coffret|pack cadeau|n&b/i.test(a.titre);
+const isInteg = a => /int[ée]grale/i.test(a.titre);
+const byNum = (a, b) => isInteg(a) - isInteg(b) || (a.num ?? 1e9) - (b.num ?? 1e9) || cmp(a.date ?? '', b.date ?? '');
+let tab, serie, shown = STEP, rows = [], open = new Map(), saved = null;
+
+if (!D) {
+  $('intro').textContent = 'Aucune donnée : lancer « node sync.mjs » pour importer la collection.';
+  document.querySelector('main').hidden = true;
+} else {
+  const count = (list, k) => list.reduce((m, a) => m.set(a[k], (m.get(a[k]) ?? 0) + 1), new Map());
+  const owned = count(D.albums, 'serieId'), wanted = () => D.manquants.filter(a => ($('spec').checked || !isSpecial(a)) && ($('integ').checked || !isInteg(a)));
+  let lacking = [], miss = new Map();
+  const wished = new Set(D.wishlist.map(a => a.tome));
+  $('intro').textContent = `${pl(D.albums.length, 'album')} dans ${pl(D.series.length, 'série')}`;
+  $('maj').textContent = `Mis à jour le ${new Date(D.maj).toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`;
+  $('fan').innerHTML = D.albums.filter(a => a.couv && a.date <= today).sort((a, b) => cmp(b.date, a.date)).slice(0, 5).map(a => img(a.couv, '')).join('');
+  const kinds = [...new Set([...D.series, ...D.wishlist].map(x => x.origine).filter(Boolean))].sort(cmp);
+  $('origine').innerHTML = '<option value="">Tous les types</option>' + kinds.map(o => `<option>${esc(o)}</option>`).join('');
+
+  const text = x => x._t ??= norm([x.nom, x.serie, x.titre, x.editeur, x.ean, ...(x.auteurs ?? [])].join(' '));
+  const card = a => {
+    open.set(a.id, a);
+    return `<button class="card" data-id="${esc(a.id)}">${img(a.couv)}<span>${!serie && ($('tri').value !== 'serie' || tab !== 'a-completer') ? `<span class="s">${esc(a.serie)}</span>` : ''}
+      <b>${esc(name(a))}</b><span class="p ${a.prix ? '' : 'no'}">${a.prix ? euro(a.prix) : 'Prix non renseigné'}</span>
+      <span class="s">${day(a.date)}${a.editeur ? ` · ${esc(a.editeur)}` : ''}</span>${a.date > today ? '<span class="tag">À paraître</span>' : ''}${tab !== 'wishlist' && wished.has(a.tome) ? '<span class="tag">Dans la wishlist</span>' : ''}</span></button>`;
+  };
+  const serieCard = s => `<a class="card" href="#serie-${s.id}">${img(s.couv)}<span><b>${esc(s.nom)}</b><span>${pl(owned.get(s.id) ?? 0, 'album')}</span>
+    <span class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</span>${miss.get(s.id) ? `<span class="tag">${miss.get(s.id)} à compléter</span>` : ''}</span></a>`;
+
+  const filter = () => {
+    const words = norm($('q').value).split(/\s+/).filter(Boolean), o = $('origine').value, p = $('parution').value, t = $('tri').value;
+    const isSeries = tab === 'series';
+    rows = (tab === 'a-completer' ? lacking : D[TABS[tab][1]]).filter(x => (!o || x.origine === o) && words.every(w => text(x).includes(w))
+      && (isSeries || !p || (p === 'futur') === (x.date > today)));
+    const bySerie = (a, b) => cmp(a.serie, b.serie) || a.serieId - b.serieId || (a.num ?? 1e9) - (b.num ?? 1e9) || cmp(a.titre, b.titre);
+    rows.sort(isSeries ? (a, b) => cmp(a.nom, b.nom)
+      : t === 'recent' ? (a, b) => cmp(b.date ?? '', a.date ?? '')
+      : t === 'prix' ? (a, b) => (a.prix ?? 1e9) - (b.prix ?? 1e9) : bySerie);
+  };
+  const draw = () => {
+    const part = rows.slice(0, shown), isSeries = tab === 'series';
+    open = new Map();
+    let html = '';
+    if (isSeries) html = `<div class="grid">${part.map(serieCard).join('')}</div>`;
+    else if (tab === 'a-completer' && $('tri').value === 'serie') {
+      const groups = new Map();
+      for (const a of part) groups.set(a.serieId, [...(groups.get(a.serieId) ?? []), a]);
+      const totals = count(rows, 'serieId');
+      for (const [id, g] of groups) html += `<section><h2><a href="#serie-${id}">${esc(g[0].serie)}</a><small>${pl(totals.get(id), 'album')}</small></h2><div class="grid">${g.map(card).join('')}</div></section>`;
+    } else html = `<div class="grid">${part.map(card).join('')}</div>`;
+    $('list').innerHTML = html;
+    $('more').hidden = rows.length <= shown;
+    const priced = rows.filter(a => a.prix), total = priced.reduce((s, a) => s + a.prix, 0);
+    $('sum').textContent = !rows.length ? 'Aucun résultat.' : isSeries ? pl(rows.length, 'série')
+      : pl(rows.length, 'album') + (tab !== 'albums' && priced.length ? `, environ ${euro(total)}${priced.length < rows.length ? ` (prix connu pour ${priced.length})` : ''}` : '');
+  };
+  const drawSerie = () => {
+    const s = serie, mine = D.albums.filter(a => a.serieId === s.id).sort(byNum);
+    rows = lacking.filter(a => a.serieId === s.id).sort(byNum);
+    open = new Map();
+    // Frise des tomes : hors intégrales et tirages spéciaux, sauf si la série n'a que cela.
+    const std = a => a.num && !isInteg(a) && !isSpecial(a), strip = new Map();
+    const pick = [...mine, ...rows].some(std) ? std : a => a.num;
+    rows.filter(pick).forEach(a => strip.set(a.num, false));
+    mine.filter(a => a.num && (pick(a) || strip.has(a.num) && !isInteg(a))).forEach(a => strip.set(a.num, true));
+    const nums = [...strip].sort((a, b) => a[0] - b[0]);
+    const block = (title, l) => l.length ? `<section><h2>${title}<small>${pl(l.length, 'album')}</small></h2><div class="grid">${l.map(card).join('')}</div></section>` : '';
+    $('head').innerHTML = `<a class="back" href="#series">← Toutes les séries</a><div class="hero">${img(s.couv, '')}<div><h2>${esc(s.nom)}</h2>
+      <p class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</p>
+      <p><strong>${pl(mine.length, 'album')} dans ma collection, ${rows.length ? `${rows.length} à compléter` : 'rien à compléter'}</strong></p>
+      ${nums.length ? `<ul class="nums">${nums.map(([n, ok]) => `<li class="${ok ? '' : 'no'}" aria-label="Tome ${n}, ${ok ? 'possédé' : 'manquant'}">${n}</li>`).join('')}</ul><p class="s">Fond jaune : je l'ai. Pointillés : il manque.</p>` : ''}</div></div>`;
+    $('list').innerHTML = block('Il manque', rows) + block('Dans ma collection', mine);
+    $('more').hidden = true;
+    $('sum').textContent = '';
+  };
+  const tabs = () => $('tabs').innerHTML = Object.entries(TABS).map(([k, [l, d]]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${l} (${(k === 'a-completer' ? lacking : D[d]).length.toLocaleString('fr-FR')})</a>`).join('');
+  const refresh = () => {
+    lacking = wanted(); miss = count(lacking, 'serieId'); tabs();
+    if (serie) return drawSerie();
+    $('head').innerHTML = ''; filter(); draw();
+  };
+  const reset = () => { shown = STEP; refresh(); };
+  const route = () => {
+    const hash = location.hash.slice(1), m = /^serie-(\d+)$/.exec(hash);
+    serie = m && D.series.find(s => s.id === +m[1]);
+    tab = serie ? 'series' : TABS[hash] ? hash : 'a-completer';
+    for (const id of ['q', 'origine']) $(id).hidden = !!serie;
+    $('parution').hidden = $('tri').hidden = tab === 'series';
+    $('lspec').hidden = $('lint').hidden = tab === 'wishlist' || tab === 'albums';
+    $('copy').hidden = !serie && (tab === 'series' || tab === 'albums');
+    // Retour depuis une page série : on retrouve la liste là où on l'avait laissée.
+    const back = !serie && saved?.tab === tab ? saved : null;
+    shown = back?.shown ?? STEP;
+    refresh();
+    scrollTo(0, back?.y ?? 0);
+    if (!serie) saved = null;
+    document.title = (serie ? serie.nom + ' - ' : '') + 'Ma collection BD';
+  };
+  $('q').oninput = $('origine').onchange = $('parution').onchange = $('tri').onchange = reset;
+  for (const id of ['spec', 'integ']) {
+    try { const v = localStorage.getItem('bd-' + id); if (v) $(id).checked = v === '1'; } catch {}
+    $(id).onchange = () => { try { localStorage.setItem('bd-' + id, $(id).checked ? '1' : '0'); } catch {} reset(); };
+  }
+  $('more').onclick = () => { shown += STEP; draw(); };
+  $('print').onclick = () => { if (!serie) { shown = Infinity; draw(); } document.querySelectorAll('#list img').forEach(i => i.loading = 'eager'); print(); };
+  $('copy').onclick = async () => {
+    const txt = rows.map(a => [a.serie, name(a), a.editeur, day(a.date), a.prix ? euro(a.prix) : null, a.ean && `EAN ${a.ean}`].filter(Boolean).join(' | ')).join('\n');
+    try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Liste copiée'; } catch { $('copy').textContent = 'Copie impossible'; }
+    setTimeout(() => $('copy').textContent = 'Copier la liste', 2000);
+  };
+  $('list').onclick = e => {
+    if (e.target.closest('a')) { saved = { tab, shown, y: scrollY }; return; }
+    const b = e.target.closest('.card');
+    if (!b) return;
+      const a = open.get(b.dataset.id);
+      const info = [['Parution', day(a.date)], ['Prix', a.prix ? euro(a.prix) : 'Non renseigné'], ['Auteurs', a.auteurs.join(', ')], ['Éditeur', a.editeur], ['Genre', a.genre], ['EAN', a.ean]];
+      $('d').innerHTML = `${img(a.couv, '')}<div><h2 id="dt">${esc(name(a))}</h2><p class="s">${D.series.some(s => s.id === a.serieId) ? `<a href="#serie-${a.serieId}">${esc(a.serie)}</a>` : esc(a.serie)}</p><dl>${info.filter(i => i[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${a.resume ? `<p class="res">${esc(a.resume)}</p>` : ''}</div>`;
+    $('dlg').showModal();
+  };
+  $('close').onclick = () => $('dlg').close();
+  $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); else if (e.target.closest('a')) { if (!serie) saved = { tab, shown, y: scrollY }; $('dlg').close(); } };
+  addEventListener('hashchange', route);
+  route();
+}
+}
+</script>
+</body>
+</html>
