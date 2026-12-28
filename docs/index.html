@@ -49,7 +49,8 @@ a.card{color:inherit;text-decoration:none}
 .hero img{width:100%}
 .hero h2{border:0;margin:0 0 6px;padding:0;font-size:clamp(28px,5vw,42px);overflow-wrap:anywhere}
 .nums{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:16px 0 8px}
-.nums li{min-width:40px;padding:6px;text-align:center;font-weight:700;border:2px solid var(--yellow);background:var(--yellow);color:#17181c;border-radius:4px}
+.nums button{min-width:44px;min-height:44px;padding:6px;cursor:pointer;text-align:center;font-weight:700;border:2px solid var(--yellow);background:var(--yellow);color:#17181c;border-radius:4px}
+.nums button:hover{outline:3px solid var(--ink);outline-offset:1px}
 .nums .no{background:none;color:var(--ink);border:2px dashed var(--red)}
 #more{display:block;margin:30px auto}
 [hidden]{display:none!important}
@@ -211,14 +212,14 @@ if (!D) {
     // Frise des tomes : hors intégrales et tirages spéciaux, sauf si la série n'a que cela.
     const std = a => a.num && !isInteg(a) && !isSpecial(a), strip = new Map();
     const pick = [...mine, ...rows].some(std) ? std : a => a.num;
-    rows.filter(pick).forEach(a => strip.set(a.num, false));
-    mine.filter(a => a.num && (pick(a) || strip.has(a.num) && !isInteg(a))).forEach(a => strip.set(a.num, true));
+    rows.filter(pick).forEach(a => strip.has(a.num) || strip.set(a.num, { a, ok: false }));
+    mine.filter(a => a.num && (pick(a) || strip.has(a.num) && !isInteg(a))).forEach(a => { const v = strip.get(a.num); if (!v?.ok || !pick(v.a) && pick(a)) strip.set(a.num, { a, ok: true }); });
     const nums = [...strip].sort((a, b) => a[0] - b[0]);
     const block = (title, l) => l.length ? `<section><h2>${title}<small>${pl(l.length, 'album')}</small></h2><div class="grid">${l.map(card).join('')}</div></section>` : '';
     $('head').innerHTML = `<a class="back" href="#series">← Toutes les séries</a><div class="hero">${img(s.couv, '')}<div><h2>${esc(s.nom)}</h2>
       <p class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</p>
       <p><strong>${pl(mine.length, 'album')} dans ma collection, ${rows.length ? `${rows.length} à compléter` : 'rien à compléter'}</strong></p>
-      ${nums.length ? `<ul class="nums">${nums.map(([n, ok]) => `<li class="${ok ? '' : 'no'}" aria-label="Tome ${n}, ${ok ? 'possédé' : 'manquant'}">${n}</li>`).join('')}</ul><p class="s">Fond jaune : je l'ai. Pointillés : il manque.</p>` : ''}</div></div>`;
+      ${nums.length ? `<ul class="nums">${nums.map(([n, { a, ok }]) => { const t = esc(`Tome ${n}, ${ok ? 'possédé' : 'manquant'} : ${a.titre}`); return `<li><button data-id="${esc(a.id)}" class="${ok ? '' : 'no'}" title="${t}" aria-label="${t}">${n}</button></li>`; }).join('')}</ul><p class="s">Fond jaune : je l'ai. Pointillés : il manque. Cliquer sur un numéro pour voir l'album.</p>` : ''}</div></div>`;
     $('list').innerHTML = block('Il manque', rows) + block('Dans ma collection', mine);
     $('more').hidden = true;
     $('sum').textContent = '';
@@ -280,9 +281,9 @@ if (!D) {
     try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Liste copiée'; } catch { $('copy').textContent = 'Copie impossible'; }
     setTimeout(() => $('copy').textContent = 'Copier la liste', 2000);
   };
-  $('list').onclick = e => {
-    if (e.target.closest('a')) { saved = { tab, shown, y: scrollY }; return; }
-    const b = e.target.closest('.card');
+  $('list').onclick = $('head').onclick = e => {
+    if (e.target.closest('a')) { if (!serie) saved = { tab, shown, y: scrollY }; return; }
+    const b = e.target.closest('[data-id]');
     if (!b) return;
       const a = open.get(b.dataset.id);
       const info = [['Parution', day(a.date)], ['Prix', a.prix ? euro(a.prix) : 'Non renseigné'], ['Auteurs', a.auteurs.join(', ')], ['Éditeur', a.editeur], ['Genre', a.genre], ['EAN', a.ean]];
