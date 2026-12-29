@@ -178,6 +178,9 @@ if (!D) {
   const serieCard = s => `<a class="card" href="#serie-${s.id}">${img(s.couv)}<span><b>${esc(s.nom)}</b><span>${pl(owned.get(s.id) ?? 0, 'album')}</span>
     <span class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</span>${miss.get(s.id) ? `<span class="tag">${miss.get(s.id)} à compléter</span>` : ''}</span></a>`;
 
+  const more = () => { const from = shown; shown += STEP; draw(from); };
+  // Charge la suite un peu avant d'arriver en bas ; le bouton reste en secours.
+  const auto = new IntersectionObserver(e => { if (e.at(-1).isIntersecting && !$('more').hidden) more(); }, { rootMargin: '1000px' });
   const filter = () => {
     const words = norm($('q').value).split(/\s+/).filter(Boolean), o = $('origine').value, p = $('parution').value, t = $('tri').value;
     const isSeries = tab === 'series';
@@ -188,19 +191,33 @@ if (!D) {
       : t === 'recent' ? (a, b) => cmp(b.date ?? '', a.date ?? '')
       : t === 'prix' ? (a, b) => (a.prix ?? 1e9) - (b.prix ?? 1e9) : bySerie);
   };
-  const draw = () => {
-    const part = rows.slice(0, shown), isSeries = tab === 'series';
-    open = new Map();
+  // from > 0 : ajoute la suite sans redessiner ce qui est déjà affiché.
+  const draw = (from = 0) => {
+    const part = rows.slice(from, shown), isSeries = tab === 'series';
+    if (!from) open = new Map();
     let html = '';
     if (isSeries) html = `<div class="grid">${part.map(serieCard).join('')}</div>`;
     else if (tab === 'a-completer' && $('tri').value === 'serie') {
       const groups = new Map();
       for (const a of part) groups.set(a.serieId, [...(groups.get(a.serieId) ?? []), a]);
       const totals = count(rows, 'serieId');
-      for (const [id, g] of groups) html += `<section><h2><a href="#serie-${id}">${esc(g[0].serie)}</a><small>${pl(totals.get(id), 'album')}</small></h2><div class="grid">${g.map(card).join('')}</div></section>`;
+      for (const [id, g] of groups) html += `<section data-group="${id}"><h2><a href="#serie-${id}">${esc(g[0].serie)}</a><small>${pl(totals.get(id), 'album')}</small></h2><div class="grid">${g.map(card).join('')}</div></section>`;
     } else html = `<div class="grid">${part.map(card).join('')}</div>`;
-    $('list').innerHTML = html;
+    if (!from) $('list').innerHTML = html;
+    else {
+      const next = document.createElement('template'), last = $('list').lastElementChild;
+      next.innerHTML = html;
+      const first = next.content.firstElementChild;
+      // Une série (ou la grille unique) coupée entre deux lots se prolonge au lieu d'être répétée.
+      if (first && first.dataset.group === last.dataset.group) {
+        const grid = e => e.matches('.grid') ? e : e.querySelector('.grid');
+        grid(last).append(...grid(first).children);
+        first.remove();
+      }
+      $('list').append(next.content);
+    }
     $('more').hidden = rows.length <= shown;
+    auto.unobserve($('more')); auto.observe($('more'));
     const priced = rows.filter(a => a.prix), total = priced.reduce((s, a) => s + a.prix, 0);
     $('sum').textContent = !rows.length ? 'Aucun résultat.' : isSeries ? pl(rows.length, 'série')
       : pl(rows.length, 'album') + (tab !== 'albums' && priced.length ? `, environ ${euro(total)}${priced.length < rows.length ? ` (prix connu pour ${priced.length})` : ''}` : '');
@@ -252,7 +269,7 @@ if (!D) {
     try { const v = localStorage.getItem('bd-' + id); if (v) $(id).checked = v === '1'; } catch {}
     $(id).onchange = () => { try { localStorage.setItem('bd-' + id, $(id).checked ? '1' : '0'); } catch {} reset(); };
   }
-  $('more').onclick = () => { shown += STEP; draw(); };
+  $('more').onclick = more;
   $('print').onclick = () => { if (!serie) { shown = Infinity; draw(); } document.querySelectorAll('#list img').forEach(i => i.loading = 'eager'); print(); };
   // Exporte ce qui est affiché (recherche, filtres et tri compris), y compris les pages non déroulées.
   $('xlsx').onclick = () => {
