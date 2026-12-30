@@ -27,6 +27,7 @@ nav a[aria-current]{border-color:var(--yellow);color:var(--yellow)}
 .tools input,.tools select,.btn{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
 .tools input{flex:1 1 240px}
 .btn{cursor:pointer;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
 #sum{margin:0 0 20px}
 h2{font-size:23px;line-height:1.2;margin:30px 0 12px;padding-top:16px;border-top:2px solid var(--ink)}
 h2 small{font-size:16px;font-weight:400;color:var(--soft);margin-left:8px}
@@ -36,6 +37,14 @@ h2 small{font-size:16px;font-weight:400;color:var(--soft);margin-left:8px}
 .card b,.card span{display:block}
 .card b{line-height:1.25}
 .card:hover b{text-decoration:underline}
+.item{position:relative;align-self:start}
+.item .card{width:100%}
+.item.buy .card>span:last-child{padding-bottom:54px}
+.item .cart{position:absolute;left:118px;bottom:0}
+.cart{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--field);font-size:15px;font-weight:600;cursor:pointer}
+.cart[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:#17181c}
+nav a.basket{margin-left:auto;position:sticky;right:-16px;background:var(--yellow);color:#17181c}
+nav a.basket[aria-current]{border-color:var(--red);color:#17181c}
 .s{color:var(--soft);font-size:15px}
 .card .p{font-weight:700;font-size:18px;margin-top:4px}
 .card .p.no{font-weight:400;font-size:15px;color:var(--soft)}
@@ -65,7 +74,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}
 dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .res{white-space:pre-line}
 @media(max-width:700px){#fan{display:none}#d{grid-template-columns:minmax(0,1fr)}#d img{max-width:190px}.hero{grid-template-columns:100px minmax(0,1fr);gap:16px}}
-@media print{:root{color-scheme:light}nav,.tools,.back,#more,#fan,footer{display:none!important}.grid{grid-template-columns:1fr 1fr;gap:12px}.card{grid-template-columns:60px 1fr;break-inside:avoid}h2{break-after:avoid}body{font-size:12px}}
+@media print{:root{color-scheme:light}nav,.tools,.back,#more,#fan,.cart,footer{display:none!important}.item.buy .card>span:last-child{padding-bottom:0}.grid{grid-template-columns:1fr 1fr;gap:12px}.card{grid-template-columns:60px 1fr;break-inside:avoid}h2{break-after:avoid}body{font-size:12px}}
 </style>
 </head>
 <body>
@@ -81,6 +90,7 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
     <label class="chk" id="lint"><input type="checkbox" id="integ"> Intégrales</label>
     <button class="btn" id="copy">Copier la liste</button>
     <button class="btn" id="xlsx">Télécharger en Excel</button>
+    <button class="btn" id="empty">Vider le panier</button>
     <button class="btn" id="print">Imprimer</button>
   </div>
   <div id="head"></div>
@@ -104,7 +114,7 @@ const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getD
 const day = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date inconnue';
 const img = (c, cls = 'cv') => c ? `<img class="${cls}" loading="lazy" alt="" src="https://www.bdovore.com/images/couv/${encodeURIComponent(c)}">` : `<span class="${cls}"></span>`;
 const name = a => (a.num ? `T${a.num} - ` : '') + a.titre;
-const TABS = { 'a-completer': ['À compléter', 'manquants'], wishlist: ['Wishlist', 'wishlist'], series: ['Séries', 'series'], albums: ['Albums', 'albums'] };
+const TABS = { 'a-completer': ['À compléter', 'manquants'], wishlist: ['Wishlist', 'wishlist'], series: ['Séries', 'series'], albums: ['Albums', 'albums'], panier: ['Panier', 'panier'] };
 const STEP = 120;
 
 // Classeur .xlsx minimal (zip non compressé), sans bibliothèque externe.
@@ -170,6 +180,15 @@ if (!D) {
   for (const s of D.series) s.couv = last.get(s.id)?.couv ?? s.couv;
   let lacking = [], miss = new Map();
   const wished = new Set(D.wishlist.map(a => a.tome));
+  // Panier : numéros d'albums gardés dans ce navigateur. Un album acheté (donc possédé) en sort tout seul.
+  const have = new Set(D.albums.map(a => a.tome));
+  const buyable = new Map([...D.wishlist, ...D.manquants].filter(a => !have.has(a.tome)).map(a => [a.tome, a]));
+  let cart;
+  const loadCart = () => { try { cart = new Set(JSON.parse(localStorage.getItem('bd-panier')) ?? []); } catch { cart ??= new Set(); } D.panier = [...cart].map(t => buyable.get(t)).filter(Boolean); };
+  const saveCart = () => { D.panier = [...cart].map(t => buyable.get(t)).filter(Boolean); try { localStorage.setItem('bd-panier', JSON.stringify([...cart])); } catch {} };
+  loadCart();
+  const cartText = t => cart.has(t) ? (tab === 'panier' ? 'Retirer du panier' : '✓ Dans le panier') : 'Ajouter au panier';
+  const cartBtn = a => buyable.has(a.tome) ? `<button class="cart" data-cart="${a.tome}" aria-pressed="${cart.has(a.tome)}" aria-label="${esc(`Panier : ${a.serie}, ${name(a)}`)}">${cartText(a.tome)}</button>` : '';
   $('intro').textContent = `${pl(D.albums.length, 'album')} dans ${pl(D.series.length, 'série')}`;
   $('maj').textContent = `Mis à jour le ${new Date(D.maj).toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`;
   $('fan').innerHTML = D.albums.filter(a => a.couv && a.date <= today).sort((a, b) => cmp(b.date, a.date)).slice(0, 5).map(a => img(a.couv, '')).join('');
@@ -179,9 +198,9 @@ if (!D) {
   const text = x => x._t ??= norm([x.nom, x.serie, x.titre, x.editeur, x.ean, ...(x.auteurs ?? [])].join(' '));
   const card = a => {
     open.set(a.id, a);
-    return `<button class="card" data-id="${esc(a.id)}">${img(a.couv)}<span>${!serie && ($('tri').value !== 'serie' || tab !== 'a-completer') ? `<span class="s">${esc(a.serie)}</span>` : ''}
+    return `<div class="item${buyable.has(a.tome) ? ' buy' : ''}"><button class="card" data-id="${esc(a.id)}">${img(a.couv)}<span>${!serie && ($('tri').value !== 'serie' || tab !== 'a-completer') ? `<span class="s">${esc(a.serie)}</span>` : ''}
       <b>${esc(name(a))}</b><span class="p ${a.prix ? '' : 'no'}">${a.prix ? euro(a.prix) : 'Prix non renseigné'}</span>
-      <span class="s">${day(a.date)}${a.editeur ? ` · ${esc(a.editeur)}` : ''}</span>${a.date > today ? '<span class="tag">À paraître</span>' : ''}${tab !== 'wishlist' && wished.has(a.tome) ? '<span class="tag">Dans la wishlist</span>' : ''}</span></button>`;
+      <span class="s">${day(a.date)}${a.editeur ? ` · ${esc(a.editeur)}` : ''}</span>${a.date > today ? '<span class="tag">À paraître</span>' : ''}${tab !== 'wishlist' && wished.has(a.tome) ? '<span class="tag">Dans la wishlist</span>' : ''}</span></button>${cartBtn(a)}</div>`;
   };
   const serieCard = s => `<a class="card" href="#serie-${s.id}">${img(s.couv)}<span><b>${esc(s.nom)}</b><span>${pl(owned.get(s.id) ?? 0, 'album')}</span>
     <span class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</span>${miss.get(s.id) ? `<span class="tag">${miss.get(s.id)} à compléter</span>` : ''}</span></a>`;
@@ -191,11 +210,12 @@ if (!D) {
   const auto = new IntersectionObserver(e => { if (e.at(-1).isIntersecting && !$('more').hidden) more(); }, { rootMargin: '1000px' });
   const filter = () => {
     const words = norm($('q').value).split(/\s+/).filter(Boolean), o = $('origine').value, p = $('parution').value, t = $('tri').value;
-    const isSeries = tab === 'series';
-    rows = (tab === 'a-completer' ? lacking : D[TABS[tab][1]]).filter(x => (!o || x.origine === o) && words.every(w => text(x).includes(w))
+    const isSeries = tab === 'series', isCart = tab === 'panier';
+    rows = isCart ? [...D.panier] : (tab === 'a-completer' ? lacking : D[TABS[tab][1]]).filter(x => (!o || x.origine === o) && words.every(w => text(x).includes(w))
       && (isSeries || !p || (p === 'futur') === (x.date > today)));
     const bySerie = (a, b) => cmp(a.serie, b.serie) || a.serieId - b.serieId || (a.num ?? 1e9) - (b.num ?? 1e9) || cmp(a.titre, b.titre);
     rows.sort(isSeries ? (a, b) => cmp(a.nom, b.nom)
+      : isCart ? bySerie
       : t === 'recent' ? (a, b) => cmp(b.date ?? '', a.date ?? '')
       : t === 'prix' ? (a, b) => (a.prix ?? 1e9) - (b.prix ?? 1e9) : bySerie);
   };
@@ -227,7 +247,7 @@ if (!D) {
     $('more').hidden = rows.length <= shown;
     auto.unobserve($('more')); auto.observe($('more'));
     const priced = rows.filter(a => a.prix), total = priced.reduce((s, a) => s + a.prix, 0);
-    $('sum').textContent = !rows.length ? 'Aucun résultat.' : isSeries ? pl(rows.length, 'série')
+    $('sum').textContent = !rows.length ? (tab === 'panier' ? 'Le panier est vide. Ajoutez des albums depuis « À compléter », la wishlist ou une série.' : 'Aucun résultat.') : isSeries ? pl(rows.length, 'série')
       : pl(rows.length, 'album') + (tab !== 'albums' && priced.length ? `, environ ${euro(total)}${priced.length < rows.length ? ` (prix connu pour ${priced.length})` : ''}` : '');
   };
   const drawSerie = () => {
@@ -253,20 +273,24 @@ if (!D) {
     $('more').hidden = true;
     $('sum').textContent = '';
   };
-  const tabs = () => $('tabs').innerHTML = Object.entries(TABS).map(([k, [l, d]]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${l} (${(k === 'a-completer' ? lacking : D[d]).length.toLocaleString('fr-FR')})</a>`).join('');
+  const tabs = () => $('tabs').innerHTML = Object.entries(TABS).map(([k, [l, d]]) => `<a href="#${k}" ${k === 'panier' ? 'class="basket"' : ''} ${k === tab ? 'aria-current="page"' : ''}>${l} (${(k === 'a-completer' ? lacking : D[d]).length.toLocaleString('fr-FR')})</a>`).join('');
   const refresh = () => {
     lacking = wanted(); miss = count(lacking, 'serieId'); tabs();
+    $('empty').hidden = tab !== 'panier' || !D.panier.length;
+    $('xlsx').disabled = $('copy').disabled = false;
     if (serie) return drawSerie();
     $('head').innerHTML = ''; filter(); draw();
+    $('xlsx').disabled = $('copy').disabled = tab === 'panier' && !rows.length;
   };
   const reset = () => { shown = STEP; refresh(); };
   const route = () => {
     const hash = location.hash.slice(1), m = /^serie-(\d+)$/.exec(hash);
     serie = m && D.series.find(s => s.id === +m[1]);
     tab = serie ? 'series' : TABS[hash] ? hash : 'a-completer';
-    for (const id of ['q', 'origine']) $(id).hidden = !!serie;
-    $('parution').hidden = $('tri').hidden = tab === 'series';
-    $('lspec').hidden = $('lint').hidden = tab === 'wishlist' || tab === 'albums';
+    const isCart = tab === 'panier';
+    for (const id of ['q', 'origine']) $(id).hidden = !!serie || isCart;
+    $('parution').hidden = $('tri').hidden = tab === 'series' || isCart;
+    $('lspec').hidden = $('lint').hidden = tab === 'wishlist' || tab === 'albums' || isCart;
     $('copy').hidden = !serie && (tab === 'series' || tab === 'albums');
     // Retour depuis une page série : on retrouve la liste là où on l'avait laissée.
     const back = !serie && saved?.tab === tab ? saved : null;
@@ -289,6 +313,9 @@ if (!D) {
     if (tab === 'series' && !serie) {
       cols = [['Série', 45, 'texte'], ['Genre', 22, 'texte'], ['Statut', 14, 'texte'], ['Albums possédés', 18, 'nombre'], ['À compléter', 14, 'nombre']];
       lines = rows.map(s => [s.nom, s.genre, s.statut, owned.get(s.id) ?? 0, miss.get(s.id) ?? 0]);
+    } else if (tab === 'panier') {
+      cols = [['Série', 35, 'texte'], ['Tome', 8, 'nombre'], ['Titre', 45, 'texte']];
+      lines = rows.map(a => [a.serie, a.num, a.titre]);
     } else {
       cols = [['Série', 35, 'texte'], ['Tome', 8, 'nombre'], ['Titre', 45, 'texte'], ['Auteurs', 35, 'texte'], ['Éditeur', 20, 'texte'], ['Parution', 13, 'date'], ['Prix indicatif', 15, 'prix'], ['EAN', 16, 'texte']];
       const line = a => [a.serie, a.num, a.titre, a.auteurs.join(', '), a.editeur, a.date, a.prix, a.ean];
@@ -310,17 +337,30 @@ if (!D) {
     try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Liste copiée'; } catch { $('copy').textContent = 'Copie impossible'; }
     setTimeout(() => $('copy').textContent = 'Copier la liste', 2000);
   };
+  const toggle = b => {
+    const t = +b.dataset.cart;
+    cart.delete(t) || cart.add(t);
+    saveCart();
+    if (tab === 'panier') return refresh();
+    tabs();
+    document.querySelectorAll(`[data-cart="${t}"]`).forEach(x => { x.setAttribute('aria-pressed', cart.has(t)); x.textContent = cartText(t); });
+  };
+  $('empty').onclick = () => { if (confirm('Vider le panier ?')) { cart.clear(); saveCart(); refresh(); } };
+  // Panier modifié dans un autre onglet du navigateur.
+  addEventListener('storage', e => { if (e.key === 'bd-panier') { loadCart(); refresh(); } });
   $('list').onclick = $('head').onclick = e => {
+    const c = e.target.closest('[data-cart]');
+    if (c) return toggle(c);
     if (e.target.closest('a')) { if (!serie) saved = { tab, shown, y: scrollY }; return; }
     const b = e.target.closest('[data-id]');
     if (!b) return;
       const a = open.get(b.dataset.id);
       const info = [['Parution', day(a.date)], ['Prix', a.prix ? euro(a.prix) : 'Non renseigné'], ['Auteurs', a.auteurs.join(', ')], ['Éditeur', a.editeur], ['Genre', a.genre], ['EAN', a.ean]];
-      $('d').innerHTML = `${img(a.couv, '')}<div><h2 id="dt">${esc(name(a))}</h2><p class="s">${D.series.some(s => s.id === a.serieId) ? `<a href="#serie-${a.serieId}">${esc(a.serie)}</a>` : esc(a.serie)}</p><dl>${info.filter(i => i[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${a.resume ? `<p class="res">${esc(a.resume)}</p>` : ''}</div>`;
+      $('d').innerHTML = `${img(a.couv, '')}<div><h2 id="dt">${esc(name(a))}</h2><p class="s">${D.series.some(s => s.id === a.serieId) ? `<a href="#serie-${a.serieId}">${esc(a.serie)}</a>` : esc(a.serie)}</p><dl>${info.filter(i => i[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${cartBtn(a)}${a.resume ? `<p class="res">${esc(a.resume)}</p>` : ''}</div>`;
     $('dlg').showModal();
   };
   $('close').onclick = () => $('dlg').close();
-  $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); else if (e.target.closest('a')) { if (!serie) saved = { tab, shown, y: scrollY }; $('dlg').close(); } };
+  $('dlg').onclick = e => { const c = e.target.closest('[data-cart]'); if (c) { toggle(c); c.setAttribute('aria-pressed', cart.has(+c.dataset.cart)); c.textContent = cartText(+c.dataset.cart); } else if (e.target === $('dlg')) $('dlg').close(); else if (e.target.closest('a')) { if (!serie) saved = { tab, shown, y: scrollY }; $('dlg').close(); } };
   addEventListener('hashchange', route);
   route();
 }
