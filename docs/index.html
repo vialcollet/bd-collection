@@ -232,11 +232,15 @@ if (!D) {
     rows.filter(pick).forEach(a => strip.has(a.num) || strip.set(a.num, { a, ok: false }));
     mine.filter(a => a.num && (pick(a) || strip.has(a.num) && !isInteg(a))).forEach(a => { const v = strip.get(a.num); if (!v?.ok || !pick(v.a) && pick(a)) strip.set(a.num, { a, ok: true }); });
     const nums = [...strip].sort((a, b) => a[0] - b[0]);
+    // Albums sans numéro (hors-série) à la suite des tomes, pour ne pas laisser croire que la série est complète.
+    const isHS = a => !a.num && !isInteg(a) && !isSpecial(a);
+    const hs = nums.length ? [...mine.filter(isHS).map(a => ({ a, ok: true })), ...rows.filter(isHS).map(a => ({ a, ok: false }))].sort((x, y) => cmp(x.a.date ?? '', y.a.date ?? '')) : [];
+    nums.push(...hs.map(x => ['HS', x]));
     const block = (title, l) => l.length ? `<section><h2>${title}<small>${pl(l.length, 'album')}</small></h2><div class="grid">${l.map(card).join('')}</div></section>` : '';
     $('head').innerHTML = `<a class="back" href="#series">← Toutes les séries</a><div class="hero">${img(s.couv, '')}<div><h2>${esc(s.nom)}</h2>
       <p class="s">${[s.statut, s.genre].filter(Boolean).map(esc).join(' · ')}</p>
       <p><strong>${pl(mine.length, 'album')} dans ma collection, ${rows.length ? `${rows.length} à compléter` : 'rien à compléter'}</strong></p>
-      ${nums.length ? `<ul class="nums">${nums.map(([n, { a, ok }]) => { const t = esc(`Tome ${n}, ${ok ? 'possédé' : 'manquant'} : ${a.titre}`); return `<li><button data-id="${esc(a.id)}" class="${ok ? '' : 'no'}" title="${t}" aria-label="${t}">${n}</button></li>`; }).join('')}</ul><p class="s">Fond jaune : je l'ai. Pointillés : il manque. Cliquer sur un numéro pour voir l'album.</p>` : ''}</div></div>`;
+      ${nums.length ? `<ul class="nums">${nums.map(([n, { a, ok }]) => { const t = esc(`${n === 'HS' ? 'Hors-série' : `Tome ${n}`}, ${ok ? 'possédé' : 'manquant'} : ${a.titre}`); return `<li><button data-id="${esc(a.id)}" class="${ok ? '' : 'no'}" title="${t}" aria-label="${t}">${n}</button></li>`; }).join('')}</ul><p class="s">Fond jaune : je l'ai. Pointillés : il manque. ${hs.length ? 'HS : hors-série ou album sans numéro. ' : ''}Cliquer sur une vignette pour voir l'album.</p>` : ''}</div></div>`;
     $('list').innerHTML = block('Il manque', rows) + block('Dans ma collection', mine);
     $('more').hidden = true;
     $('sum').textContent = '';
