@@ -160,6 +160,14 @@ if (!D) {
   // Séries collectionnées en intégrales : leurs intégrales manquantes restent toujours affichées.
   const inInteg = new Set([...owned.keys()].filter(id => (ownedInteg.get(id) ?? 0) * 2 > owned.get(id)));
   const wanted = () => D.manquants.filter(a => ($('spec').checked || !isSpecial(a)) && ($('integ').checked || !isInteg(a) || inInteg.has(a.serieId)));
+  // Couverture d'une série : son dernier album paru, possédé ou manquant (bdovore retire les ignorés des manquants).
+  const last = new Map(), plain = a => !isSpecial(a) && !isInteg(a);
+  for (const a of [...D.albums, ...D.manquants]) {
+    if (!a.couv || !a.date || a.date > today) continue;
+    const b = last.get(a.serieId);
+    if (!b || plain(a) - plain(b) > 0 || plain(a) === plain(b) && a.date > b.date) last.set(a.serieId, a);
+  }
+  for (const s of D.series) s.couv = last.get(s.id)?.couv ?? s.couv;
   let lacking = [], miss = new Map();
   const wished = new Set(D.wishlist.map(a => a.tome));
   $('intro').textContent = `${pl(D.albums.length, 'album')} dans ${pl(D.series.length, 'série')}`;
